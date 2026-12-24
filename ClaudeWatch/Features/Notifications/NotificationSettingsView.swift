@@ -25,8 +25,15 @@ struct NotificationSettingsView: View {
     var body: some View {
         Form {
             Section("Channels") {
-                Toggle("Pushover", isOn: $pushoverEnabled)
+                Toggle(isOn: $pushoverEnabled) {
+                    Text("Pushover")
+                    if !appState.pushover.hasStoredCredentials {
+                        Text("Add your Pushover keys below to use this channel.")
+                    }
+                }
+                .disabled(!appState.pushover.hasStoredCredentials)
                 Toggle("Native macOS notifications", isOn: $nativeEnabled)
+                permissionNotice
                 Toggle("Sound", isOn: $soundEnabled)
                 Picker(selection: $groupingWindow) {
                     Text("Off").tag(0.0)
@@ -52,45 +59,64 @@ struct NotificationSettingsView: View {
                     }
                     Divider().gridCellUnsizedAxes(.horizontal)
                     ForEach(orderedRules) { rule in
-                        RuleRow(rule: rule) { try? modelContext.save() }
+                        RuleRow(rule: rule, availability: availability) { try? modelContext.save() }
                     }
                 }
             }
 
             PushoverSettingsSection()
 
-            Section("macOS Notifications") {
-                LabeledContent("Permission", value: appState.nativeNotifications.authorization.displayName)
-                HStack {
-                    switch appState.nativeNotifications.authorization {
-                    case .notDetermined:
-                        Button("Allow Notifications…") {
-                            Task { await appState.nativeNotifications.requestAuthorizationIfNeeded() }
-                        }
-                    case .denied:
-                        Button("Open System Settings…") { appState.nativeNotifications.openSystemNotificationSettings() }
-                    default:
-                        EmptyView()
-                    }
-                    Button("Send Test Notification") {
-                        Task {
-                            do {
-                                try await appState.nativeNotifications.sendTestNotification()
-                                nativeTestError = nil
-                            } catch {
-                                nativeTestError = error.localizedDescription
-                            }
+            Section("macOS Test") {
+                Button("Send Test Notification") {
+                    Task {
+                        do {
+                            try await appState.nativeNotifications.sendTestNotification()
+                            nativeTestError = nil
+                        } catch {
+                            nativeTestError = error.localizedDescription
                         }
                     }
                 }
+                .disabled(!availability.permitted)
                 if let nativeTestError {
-                    Text(verbatim: nativeTestError).foregroundStyle(.red).font(.callout)
+                    Text(verbatim: nativeTestError).foregroundStyle(.statusFailed).font(.callout)
                 }
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Notifications")
         .task { await appState.nativeNotifications.refreshAuthorization() }
+    }
+
+    private var availability: ChannelAvailability {
+        ChannelAvailability(authorization: appState.nativeNotifications.authorization,
+                            nativeEnabled: nativeEnabled,
+                            pushoverEnabled: pushoverEnabled,
+                            hasPushoverCredentials: appState.pushover.hasStoredCredentials)
+    }
+
+    @ViewBuilder
+    private var permissionNotice: some View {
+        switch appState.nativeNotifications.authorization {
+        case .notDetermined:
+            LabeledContent {
+                Button("Allow Notifications…") {
+                    Task { await appState.nativeNotifications.requestAuthorizationIfNeeded() }
+                }
+            } label: {
+                Label("macOS has not allowed notifications yet.", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.statusWaiting)
+            }
+        case .denied:
+            LabeledContent {
+                Button("Open System Settings…") { appState.nativeNotifications.openSystemNotificationSettings() }
+            } label: {
+                Label("Notifications are turned off in System Settings.", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.statusWaiting)
+            }
+        default:
+            EmptyView()
+        }
     }
 
     @ViewBuilder
@@ -116,17 +142,22 @@ struct NotificationSettingsView: View {
 
 private struct RuleRow: View {
     @Bindable var rule: NotificationRule
+    let availability: ChannelAvailability
     let onChange: () -> Void
     @State private var showOptions = false
 
     var body: some View {
         GridRow {
-            Text(rule.eventType?.displayName ?? rule.eventTypeRaw)
-            Toggle("macOS", isOn: $rule.sendNativeNotification).labelsHidden()
+            Text(eventName)
+            Toggle("\(eventName): macOS notification", isOn: $rule.sendNativeNotification).labelsHidden()
+                .disabled(!availability.native)
+                .accessibilityLabel("\(eventName): macOS notification")
                 .onChange(of: rule.sendNativeNotification) { changed() }
-            Toggle("Pushover", isOn: $rule.sendPushover).labelsHidden()
+            Toggle("\(eventName): Pushover notification", isOn: $rule.sendPushover).labelsHidden()
+                .disabled(!availability.pushover)
+                .accessibilityLabel("\(eventName): Pushover notification")
                 .onChange(of: rule.sendPushover) { changed() }
-            Picker("Priority", selection: $rule.pushoverPriority) {
+            Picker("\(eventName): Pushover priority", selection: $rule.pushoverPriority) {
                 Text("Lowest").tag(-2)
                 Text("Low").tag(-1)
                 Text("Normal").tag(0)
@@ -134,7 +165,8 @@ private struct RuleRow: View {
             }
             .labelsHidden()
             .fixedSize()
-            .disabled(!rule.sendPushover)
+            .disabled(!rule.sendPushover || !availability.pushover)
+            .accessibilityLabel("\(eventName): Pushover priority")
             .onChange(of: rule.pushoverPriority) { onChange() }
             Button {
                 showOptions.toggle()
@@ -143,6 +175,7 @@ private struct RuleRow: View {
             }
             .buttonStyle(.borderless)
             .help("Content options")
+            .accessibilityLabel("\(eventName): content options")
             .popover(isPresented: $showOptions, arrowEdge: .trailing) {
                 Form {
                     Toggle("Include project name", isOn: $rule.includeProjectName)
@@ -157,8 +190,25 @@ private struct RuleRow: View {
         }
     }
 
+    private var eventName: String { rule.eventType?.displayName ?? rule.eventTypeRaw }
+
     private func changed() {
         rule.updateEnabledFromChannels()
         onChange()
+    }
+}
+
+/// Whether the per-event switches of a channel can have any effect.
+struct ChannelAvailability: Equatable {
+    /// macOS allows ClaudeWatch to post notifications.
+    let permitted: Bool
+    let native: Bool
+    let pushover: Bool
+
+    init(authorization: NativeNotificationService.Authorization, nativeEnabled: Bool,
+         pushoverEnabled: Bool, hasPushoverCredentials: Bool) {
+        permitted = authorization == .authorized || authorization == .provisional
+        native = permitted && nativeEnabled
+        pushover = pushoverEnabled && hasPushoverCredentials
     }
 }

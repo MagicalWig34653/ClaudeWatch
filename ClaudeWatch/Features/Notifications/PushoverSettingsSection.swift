@@ -7,6 +7,7 @@ struct PushoverSettingsSection: View {
     @State private var userKey = ""
     @State private var appToken = ""
     @State private var saveError: String?
+    @State private var confirmRemove = false
 
     private var pushover: PushoverService { appState.pushover }
 
@@ -23,7 +24,12 @@ struct PushoverSettingsSection: View {
                 .disabled(!pushover.hasStoredCredentials || pushover.testStatus == .sending)
                 Spacer()
                 if pushover.hasStoredCredentials {
-                    Button("Remove Credentials", role: .destructive) { remove() }
+                    Button("Remove Credentials…", role: .destructive) { confirmRemove = true }
+                        .confirmationDialog("Remove the Pushover keys?", isPresented: $confirmRemove) {
+                            Button("Remove", role: .destructive) { remove() }
+                        } message: {
+                            Text("The user key and application token are deleted from your Keychain. You need to enter them again to receive Pushover notifications.")
+                        }
                 }
             }
             status
@@ -31,16 +37,16 @@ struct PushoverSettingsSection: View {
             Text("Pushover")
         } footer: {
             Text("Credentials are stored only in your macOS Keychain. Create an application at pushover.net to get a token.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
         }
     }
 
     @ViewBuilder
     private var status: some View {
         if let saveError {
-            Label(saveError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            Label(saveError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
         } else if let error = pushover.credentialError {
-            Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
         }
         switch pushover.testStatus {
         case .idle:
@@ -51,14 +57,14 @@ struct PushoverSettingsSection: View {
                 Text("Sending…")
             }
         case .delivered:
-            Label("Test notification delivered", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Test notification delivered", systemImage: "checkmark.circle.fill").foregroundStyle(.statusFinished)
         case .failed(let message):
             Label {
                 Text(verbatim: message)
             } icon: {
                 Image(systemName: "xmark.octagon.fill")
             }
-            .foregroundStyle(.red)
+            .foregroundStyle(.statusFailed)
         }
     }
 

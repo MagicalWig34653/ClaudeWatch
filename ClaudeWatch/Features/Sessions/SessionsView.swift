@@ -111,6 +111,9 @@ private struct SessionResultsView: View {
             NSPasteboard.general.setString(session.id, forType: .string)
         }
         Divider()
+        if session.status == .failed && session.requiresAttention {
+            Button("Mark as Seen") { appState.markSeen(session) }
+        }
         if session.isActive {
             Button("Mark as Finished") { appState.markFinished(session) }
         } else {

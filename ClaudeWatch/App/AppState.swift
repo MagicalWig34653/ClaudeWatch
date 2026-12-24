@@ -101,6 +101,9 @@ final class AppState {
     private(set) var activeCount = 0
     private(set) var sessionCount = 0
     private(set) var finishedTodayCount = 0
+    private(set) var runningCount = 0
+    private(set) var hookState = HookInstaller.State.notInstalled
+    private(set) var hookError: String?
 
     var testEventStatus: TestEventStatus = .idle
 
@@ -188,6 +191,9 @@ final class AppState {
         finishedTodayCount = (try? context.fetchCount(SessionQueries.finishedToday())) ?? 0
         attentionCount = (try? context.fetchCount(FetchDescriptor<ClaudeSession>(predicate: #Predicate { $0.requiresAttention == true }))) ?? 0
         activeCount = (try? context.fetchCount(FetchDescriptor<ClaudeSession>(predicate: #Predicate { activeRaw.contains($0.statusRaw) }))) ?? 0
+        var running = SessionQueries.menuRunning
+        running.fetchLimit = nil
+        runningCount = (try? context.fetchCount(running)) ?? 0
     }
 
     // MARK: - Pause
@@ -211,6 +217,43 @@ final class AppState {
 
     func markFinished(_ session: ClaudeSession) {
         processor.markFinished(session)
+    }
+
+    // MARK: - Claude Code connection
+
+    private var listenerPort: Int {
+        UserDefaults.standard.object(forKey: Preferences.Key.listenerPort) as? Int ?? Preferences.defaultListenerPort
+    }
+
+    private var nativeNotificationsEnabled: Bool {
+        UserDefaults.standard.object(forKey: Preferences.Key.nativeNotificationsEnabled) as? Bool ?? true
+    }
+
+    func refreshHookState() {
+        hookState = HookConnection().installer(port: listenerPort)?.state() ?? .notInstalled
+    }
+
+    /// Installs the hooks and asks for notification permission: the two steps a new install needs.
+    func connectClaudeCode() async {
+        do {
+            try HookConnection().installer(port: listenerPort)?.install()
+            hookError = nil
+        } catch {
+            hookError = error.localizedDescription
+        }
+        refreshHookState()
+        if hookError == nil, nativeNotificationsEnabled {
+            await nativeNotifications.requestAuthorizationIfNeeded()
+        }
+    }
+
+    func markSeen(_ session: ClaudeSession) {
+        processor.markSeen(session)
+    }
+
+    func showAllAttention() {
+        sessionFilter = .attention
+        selectedSection = .sessions
     }
 
     func openMainWindow() {

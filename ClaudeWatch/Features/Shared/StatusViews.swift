@@ -16,11 +16,11 @@ extension SessionStatus {
 
     var tint: Color {
         switch self {
-        case .running: return .blue
-        case .needsInput, .waitingForPermission, .waitingForPlanApproval: return .orange
-        case .finished: return .green
-        case .failed: return .red
-        case .unknown: return .secondary
+        case .running: return .statusRunning
+        case .needsInput, .waitingForPermission, .waitingForPlanApproval: return .statusWaiting
+        case .finished: return .statusFinished
+        case .failed: return .statusFailed
+        case .unknown: return .secondaryText
         }
     }
 }
@@ -64,10 +64,12 @@ struct SessionRow: View {
                     Text(verbatim: session.projectName)
                         .fontWeight(session.requiresAttention ? .semibold : .regular)
                         .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(session.projectName)
                     Spacer()
                     Text(session.updatedAt, style: .relative)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .monospacedDigit()
                 }
                 HStack(spacing: 4) {
@@ -81,7 +83,7 @@ struct SessionRow: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .lineLimit(1)
             }
         }
@@ -113,14 +115,14 @@ struct PausedLabel: View {
     var body: some View {
         if pausedUntil >= Preferences.pausedIndefinitely {
             Label("Notifications paused", systemImage: "bell.slash.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(.statusWaiting)
         } else {
             Label {
                 Text("Paused until \(Date(timeIntervalSince1970: pausedUntil), style: .time)")
             } icon: {
                 Image(systemName: "bell.slash.fill")
             }
-            .foregroundStyle(.orange)
+            .foregroundStyle(.statusWaiting)
         }
     }
 }
@@ -134,7 +136,7 @@ struct ListenerStatusLabel: View {
             Label {
                 Text(verbatim: "Running on 127.0.0.1:\(port)")
             } icon: {
-                Image(systemName: "circle.fill").foregroundStyle(.green)
+                Image(systemName: "circle.fill").foregroundStyle(.statusFinished)
             }
         case .starting(let port):
             Label {
@@ -146,13 +148,13 @@ struct ListenerStatusLabel: View {
             Label {
                 Text("Listener stopped")
             } icon: {
-                Image(systemName: "circle.fill").foregroundStyle(.secondary)
+                Image(systemName: "circle.fill").foregroundStyle(.secondaryText)
             }
         case .failed(_, let message):
             Label {
                 Text(verbatim: message)
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
             }
         }
     }

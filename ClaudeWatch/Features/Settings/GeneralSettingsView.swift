@@ -43,7 +43,7 @@ struct GeneralSettingsView: View {
                     }
                 }
                 if parsedPort == nil {
-                    Text("Enter a port between 1024 and 65535.").font(.callout).foregroundStyle(.red)
+                    Text("Enter a port between 1024 and 65535.").font(.callout).foregroundStyle(.statusFailed)
                 }
                 LabeledContent("Events received") {
                     Text(verbatim: "\(appState.listener.acceptedCount) accepted, \(appState.listener.rejectedCount) rejected")
@@ -54,26 +54,13 @@ struct GeneralSettingsView: View {
                 }
             }
 
-            Section("Claude Code Hooks") {
-                Text("Add the hook configuration to `~/.claude/settings.json` (or a project’s `.claude/settings.json`). ClaudeWatch never edits Claude Code settings itself. See README.md for details.")
-                    .foregroundStyle(.secondary)
-                Text(verbatim: HookSetup.exampleSettings(port: listenerPort))
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
-                Button("Copy Hook Configuration") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(HookSetup.exampleSettings(port: listenerPort), forType: .string)
-                }
-            }
+            ClaudeCodeSection(port: listenerPort)
 
             Section("cswap") {
                 TextField("cswap path", text: $cswapPath, prompt: Text("Detect automatically"))
                 Text("Leave empty to search ~/.local/bin, Homebrew and your login shell’s PATH.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .formStyle(.grouped)
@@ -99,11 +86,11 @@ struct GeneralSettingsView: View {
     private var launchAtLoginStatus: some View {
         let service = appState.launchAtLogin
         if let error = service.lastError {
-            Text(verbatim: error).font(.callout).foregroundStyle(.red)
+            Text(verbatim: error).font(.callout).foregroundStyle(.statusFailed)
         }
         if service.status == .requiresApproval {
             HStack {
-                Text(service.statusDescription).font(.callout).foregroundStyle(.secondary)
+                Text(service.statusDescription).font(.callout).foregroundStyle(.secondaryText)
                 Button("Open Login Items…") { service.openLoginItemsSettings() }
             }
         }
@@ -117,42 +104,58 @@ struct GeneralSettingsView: View {
         case .sending:
             ProgressView().controlSize(.small)
         case .sent:
-            Label("Test event accepted by the listener", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            Label("Test event accepted by the listener", systemImage: "checkmark.circle.fill").foregroundStyle(.statusFinished)
         case .failed(let message):
             Label {
                 Text(verbatim: message)
             } icon: {
                 Image(systemName: "xmark.octagon.fill")
             }
-            .foregroundStyle(.red)
+            .foregroundStyle(.statusFailed)
         }
     }
 }
 
-enum HookSetup {
-    /// The recommended hook configuration, mirroring `Integration/claude-settings.example.json`.
-    static func exampleSettings(port: Int) -> String {
-        let command = port == Preferences.defaultListenerPort
-            ? "~/.claude/hooks/claude-watch-hook.sh"
-            : "CLAUDE_WATCH_PORT=\(port) ~/.claude/hooks/claude-watch-hook.sh"
-        let hook = "[{ \"hooks\": [{ \"type\": \"command\", \"command\": \"\(command)\", \"timeout\": 5 }] }]"
-        let matched = { (matcher: String) in
-            "[{ \"matcher\": \"\(matcher)\", \"hooks\": [{ \"type\": \"command\", \"command\": \"\(command)\", \"timeout\": 5 }] }]"
+private struct ClaudeCodeSection: View {
+    @Environment(AppState.self) private var appState
+    let port: Int
+
+    var body: some View {
+        Section {
+            if HookConnection.isSandboxed {
+                Text("This App Store version cannot set up Claude Code itself. Use the DMG from GitHub, or follow the manual steps in the online guide.")
+                Link("Open the Setup Guide", destination: URL(string: "https://github.com/MagicalWig34653/ClaudeWatch#connect-claude-code")!)
+            } else {
+                LabeledContent("Status") { status }
+                if appState.hookState != .installed {
+                    Button(appState.hookState == .outdated ? "Update Connection" : "Connect Claude Code") {
+                        Task { await appState.connectClaudeCode() }
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                if let error = appState.hookError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
+                }
+            }
+        } header: {
+            Text("Claude Code")
+        } footer: {
+            Text("Connecting adds ClaudeWatch to your Claude Code settings so that sessions report here. Your other settings stay as they are, and a backup copy is saved next to the file.")
+                .foregroundStyle(.secondaryText)
         }
-        return """
-        {
-          "hooks": {
-            "SessionStart": \(hook),
-            "UserPromptSubmit": \(hook),
-            "PreToolUse": \(matched("AskUserQuestion|ExitPlanMode")),
-            "PermissionRequest": \(matched("*")),
-            "PostToolUse": \(matched("*")),
-            "Notification": \(hook),
-            "Stop": \(hook),
-            "StopFailure": \(hook),
-            "SessionEnd": \(hook)
-          }
+        .onAppear { appState.refreshHookState() }
+        .onChange(of: port) { appState.refreshHookState() }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch appState.hookState {
+        case .installed:
+            Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.statusFinished)
+        case .outdated:
+            Label("Needs an update", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.statusWaiting)
+        case .notInstalled:
+            Label("Not connected", systemImage: "circle.dashed").foregroundStyle(.secondaryText)
         }
-        """
     }
 }

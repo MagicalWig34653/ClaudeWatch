@@ -114,6 +114,14 @@ final class ClaudeEventProcessor {
         onChange?()
     }
 
+    /// Takes a failed session out of "Needs Attention" without deleting its history.
+    /// A later event of the session raises it again.
+    func markSeen(_ session: ClaudeSession) {
+        session.requiresAttention = false
+        save()
+        onChange?()
+    }
+
     // MARK: - Steps
 
     private func priorEvents(for sessionID: String, before date: Date) -> [EventDeduplicator.PriorEvent] {

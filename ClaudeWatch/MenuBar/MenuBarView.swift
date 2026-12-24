@@ -29,16 +29,25 @@ struct MenuBarView: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                 }
                 .font(.caption)
-                .foregroundStyle(.red)
+                .foregroundStyle(.statusFailed)
             }
 
             if appState.sessionCount == 0 {
                 Text("No Claude Code sessions yet.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
                     .padding(.vertical, 6)
             }
-            group("Needs Attention", attention)
-            group("Running", running)
+            group("Needs Attention", attention, total: appState.attentionCount) {
+                dismiss()
+                appState.showAllAttention()
+                appState.openMainWindow()
+            }
+            group("Running", running, total: appState.runningCount) {
+                dismiss()
+                appState.sessionFilter = .active
+                appState.selectedSection = .sessions
+                appState.openMainWindow()
+            }
             group("Recently Finished", recentlyFinished)
 
             Divider()
@@ -61,15 +70,20 @@ struct MenuBarView: View {
     }
 
     @ViewBuilder
-    private func group(_ title: String, _ items: [ClaudeSession]) -> some View {
+    private func group(_ title: String, _ items: [ClaudeSession], total: Int = 0, showAll: @escaping () -> Void = {}) -> some View {
+        let hidden = total - items.count
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(verbatim: hidden > 0 ? "\(title) (\(total))" : title).font(.caption.weight(.semibold)).foregroundStyle(.secondaryText)
                 ForEach(items) { session in
                     Button { openApp(sessionID: session.id) } label: {
                         MenuBarSessionRow(session: session)
                     }
                     .buttonStyle(.plain)
+                }
+                if hidden > 0 {
+                    MenuButton(title: "Show \(hidden) More…", symbol: "ellipsis", action: showAll)
+                        .font(.caption)
                 }
             }
         }
@@ -95,7 +109,10 @@ private struct MenuBarSessionRow: View {
                 .foregroundStyle(session.status.tint)
                 .frame(width: 14)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: session.projectName).lineLimit(1)
+                Text(verbatim: session.projectName)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(session.projectName)
                 HStack(spacing: 4) {
                     Text(verbatim: session.displayAccount)
                     Text("·")
@@ -107,7 +124,7 @@ private struct MenuBarSessionRow: View {
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .lineLimit(1)
             }
             Spacer(minLength: 0)

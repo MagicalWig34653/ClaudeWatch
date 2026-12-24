@@ -25,13 +25,13 @@ struct AccountsView: View {
                         Text(verbatim: account.alias)
                     }
                     TableColumn("Account") { account in
-                        Text(verbatim: account.displayName ?? "—").foregroundStyle(.secondary)
+                        Text(verbatim: account.displayName ?? "—").foregroundStyle(.secondaryText)
                     }
                     TableColumn("cswap") { account in
                         if let number = account.providerNumber, account.isKnownToProvider {
                             Text(verbatim: "Slot \(number)")
                         } else {
-                            Text("Not in cswap").foregroundStyle(.secondary)
+                            Text("Not in cswap").foregroundStyle(.secondaryText)
                         }
                     }
                     .width(min: 80, ideal: 100)
@@ -67,7 +67,7 @@ struct AccountsView: View {
     private var statusBar: some View {
         switch appState.accounts.state {
         case .idle:
-            Text("Accounts have not been refreshed yet.").foregroundStyle(.secondary)
+            Text("Accounts have not been refreshed yet.").foregroundStyle(.secondaryText)
         case .refreshing:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
@@ -75,28 +75,28 @@ struct AccountsView: View {
             }
         case .loaded(let date):
             HStack(spacing: 4) {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.statusFinished)
                 Text("Loaded from cswap")
                 if let path = appState.accounts.executablePath {
-                    Text(verbatim: "(\(path))").foregroundStyle(.secondary)
+                    Text(verbatim: "(\(path))").foregroundStyle(.secondaryText)
                 }
                 Text("·")
-                Text(date, style: .relative).foregroundStyle(.secondary)
-                Text("ago").foregroundStyle(.secondary)
+                Text(date, style: .relative).foregroundStyle(.secondaryText)
+                Text("ago").foregroundStyle(.secondaryText)
             }
         case .cswapMissing:
             VStack(alignment: .leading, spacing: 4) {
                 Label("cswap was not found", systemImage: "questionmark.folder")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(.statusWaiting)
                 Text("ClaudeWatch works without cswap; sessions are then attributed to “\(AccountResolver.unknownAccountName)”. Install claude-swap (for example `uv tool install claude-swap`) or set its path in Settings, then refresh.")
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         case .failed(let message):
             Label {
                 Text(verbatim: message)
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
             }
         }
     }

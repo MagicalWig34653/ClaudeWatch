@@ -19,7 +19,7 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 24) {
                 if let error = appState.storeError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(.statusFailed)
                 }
                 if case .failed(_, let message) = appState.listener.state {
                     Label {
@@ -27,7 +27,7 @@ struct OverviewView: View {
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.statusFailed)
                 }
 
                 HStack(spacing: 32) {
@@ -40,8 +40,14 @@ struct OverviewView: View {
                     ContentUnavailableView {
                         Label("No Sessions Yet", systemImage: "terminal")
                     } description: {
-                        Text("Connect Claude Code hooks to ClaudeWatch (see Settings), or send a test event.")
+                        Text(appState.hookState == .installed
+                             ? "Claude Code is connected. Start a session to see it here."
+                             : "Connect Claude Code in Settings so that your sessions show up here.")
                     } actions: {
+                        if appState.hookState != .installed {
+                            Button("Open Settings") { appState.selectedSection = .settings }
+                                .buttonStyle(.borderedProminent)
+                        }
                         Button("Send Test Event") { Task { await appState.sendTestEvent() } }
                     }
                     .frame(maxWidth: .infinity)
@@ -82,6 +88,7 @@ struct OverviewView: View {
             .frame(maxWidth: 820, alignment: .leading)
         }
         .navigationTitle("Overview")
+        .onAppear { appState.refreshHookState() }
     }
 
     private func open(_ session: ClaudeSession) {
@@ -100,10 +107,10 @@ private struct Metric: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value, format: .number)
                 .font(.system(size: 28, weight: .semibold, design: .rounded))
-                .foregroundStyle(highlight ? Color.orange : Color.primary)
+                .foregroundStyle(highlight ? Color.statusWaiting : Color.primary)
                 .monospacedDigit()
             Text(title)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
         }
     }
 }
@@ -115,7 +122,7 @@ struct SectionHeader: View {
     var body: some View {
         Text(title)
             .font(.headline)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondaryText)
     }
 }
 
@@ -128,7 +135,10 @@ private struct AttentionCard: View {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: session.projectName).font(.title3.weight(.semibold))
-                    Text(verbatim: session.displayAccount).foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(session.projectName)
+                    Text(verbatim: session.displayAccount).foregroundStyle(.secondaryText)
                 }
                 Spacer()
                 StatusLabel(status: session.status)
@@ -144,13 +154,16 @@ private struct AttentionCard: View {
                     appState.selectedSessionID = session.id
                     appState.selectedSection = .sessions
                 }
+                if session.status == .failed {
+                    Button("Mark as Seen") { appState.markSeen(session) }
+                }
                 if let url = session.remoteURL {
                     Link("Open in Claude", destination: url)
                 }
                 Spacer()
                 Text(session.updatedAt, style: .relative)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondaryText)
             }
         }
         .padding(14)
@@ -166,27 +179,27 @@ struct EventRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: event.eventType?.symbol ?? "questionmark.circle")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.secondaryText)
                 .frame(width: 16)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(event.displayName).fontWeight(.medium)
                     if showProject, let project = event.projectName {
-                        Text(verbatim: project).foregroundStyle(.secondary)
+                        Text(verbatim: project).foregroundStyle(.secondaryText)
                     }
                     if event.isDuplicate {
-                        Text("Duplicate").font(.caption).foregroundStyle(.secondary)
+                        Text("Duplicate").font(.caption).foregroundStyle(.secondaryText)
                     }
                     Spacer()
                     Text(event.receivedAt, format: .dateTime.hour().minute().second())
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .monospacedDigit()
                 }
                 if let message = event.message {
                     Text(verbatim: message)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.secondaryText)
                         .lineLimit(2)
                 }
                 DeliveryBadges(event: event)
@@ -218,10 +231,10 @@ struct DeliveryBadges: View {
     @ViewBuilder
     private func badge(_ title: String, sent: Bool, error: String?) -> some View {
         if sent {
-            Label(title, systemImage: "checkmark").foregroundStyle(.green)
+            Label(title, systemImage: "checkmark").foregroundStyle(.statusFinished)
         } else {
             Label(title, systemImage: "exclamationmark.triangle")
-                .foregroundStyle(.red)
+                .foregroundStyle(.statusFailed)
                 .help(error ?? "Not delivered")
         }
     }
