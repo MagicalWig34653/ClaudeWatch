@@ -1,0 +1,42 @@
+name: HIG capture
+
+# Evidence only (design audit): screenshots of the real app in light and dark,
+# covering empty, full, error and dialog states. Lives on the audit branch.
+on:
+  push:
+    branches: ["brain/hig-audit-claudewatch"]
+    paths:
+      - .github/workflows/hig-capture.yml
+      - Scripts/hig-capture.sh
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture (${{ matrix.appearance }})
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        appearance: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        uses: ./.github/actions/select-xcode
+      - name: Build app
+        run: |
+          mkdir -p build
+          xcodebuild build -project ClaudeWatch.xcodeproj -scheme ClaudeWatch -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- \
+            > build/build.log 2>&1 || { tail -60 build/build.log; exit 1; }
+          swiftc -O Scripts/window-id.swift -o "$RUNNER_TEMP/window-id"
+      - name: Capture states
+        run: bash Scripts/hig-capture.sh ${{ matrix.appearance }}
+      - name: Upload images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hig-${{ matrix.appearance }}
+          path: build/images
