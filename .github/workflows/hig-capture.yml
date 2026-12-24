@@ -10,6 +10,7 @@ on:
       - Scripts/hig-capture.sh
       - Scripts/hig-capture-extra.sh
       - Scripts/hig-ax.swift
+      - Scripts/hig-capture-defaults.sh
 
 permissions:
   contents: read
@@ -35,10 +36,10 @@ jobs:
             > build/build.log 2>&1 || { tail -60 build/build.log; exit 1; }
           swiftc -O Scripts/window-id.swift -o "$RUNNER_TEMP/window-id"
       - name: Capture states
-        run: bash Scripts/hig-capture-extra.sh ${{ matrix.appearance }}
+        run: bash Scripts/hig-capture-defaults.sh ${{ matrix.appearance }}
       - name: Upload images
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hig-extra-${{ matrix.appearance }}
+          name: hig-defaults-${{ matrix.appearance }}
           path: build/images
