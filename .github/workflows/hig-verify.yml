@@ -1,0 +1,37 @@
+name: HIG verify
+
+# Evidence only, lives on brain/hig-shots-claudewatch: install from the DMG and screenshots.
+on:
+  push:
+    branches: ["brain/hig-shots-claudewatch"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Install and capture (${{ matrix.appearance }})
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        appearance: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 26
+        uses: ./.github/actions/select-xcode
+      - name: Build app
+        run: |
+          mkdir -p build
+          xcodebuild build -project ClaudeWatch.xcodeproj -scheme ClaudeWatch -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- \
+            > build/build.log 2>&1 || { grep -E "error:" build/build.log | head -30; tail -30 build/build.log; exit 1; }
+      - name: Install from DMG and capture
+        run: bash Scripts/verify-install.sh ${{ matrix.appearance }}
+      - name: Upload images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ matrix.appearance }}
+          path: build/images
