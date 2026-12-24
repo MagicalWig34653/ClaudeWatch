@@ -41,13 +41,41 @@ launch() {
   sleep 2
 }
 
+MAIN='(first window whose subrole is "AXStandardWindow")'
+
+front() { osascript -e 'tell application "ClaudeWatch" to activate' || true; sleep 1; }
+
+# Clicks the first element of the main window whose name, description or help equals $1.
+click_named() {
+  front
+  osascript <<OSA || true
+tell application "System Events" to tell process "ClaudeWatch"
+  repeat with e in (entire contents of $MAIN)
+    set hit to false
+    try
+      if (name of e as text) is "$1" then set hit to true
+    end try
+    try
+      if (help of e as text) is "$1" then set hit to true
+    end try
+    if hit then
+      click e
+      return "clicked"
+    end if
+  end repeat
+  return "not found: $1"
+end tell
+OSA
+  sleep 2
+}
+
 quit_app() {
-  se 'keystroke "q" using command down' || true
+  osascript -e 'tell application "ClaudeWatch" to quit' || true
   for _ in $(seq 20); do pgrep -x ClaudeWatch >/dev/null || return 0; sleep 1; done
   echo "app did not quit" >&2
 }
 
-resize() { se "set {position, size} of window 1 to {{40, 60}, {$1, $2}}" || true; sleep 2; }
+resize() { se "set position of $MAIN to {40, 40}" || true; se "set size of $MAIN to {$1, $2}" || true; sleep 2; }
 
 shot() { # name
   local id
@@ -78,7 +106,7 @@ ax_dump() { # name: accessible roles and names of the front window
   osascript > "$OUT/$APPEARANCE-ax-$1.txt" 2>&1 <<'OSA' || true
 tell application "System Events" to tell process "ClaudeWatch"
   set out to ""
-  repeat with e in (entire contents of window 1)
+  repeat with e in (entire contents of (first window whose subrole is "AXStandardWindow"))
     try
       set r to role of e
       set n to ""
@@ -146,8 +174,7 @@ shot full-session-detail
 scroll_shot full-session-list-after-scroll -600
 go session/5f1d7c2e-0b1a-4c55-9d3e-7a2b1c9e0f11
 shot full-session-finished
-se 'key code 51' || true
-sleep 2
+click_named "Delete Session…"
 screencapture -x "$OUT/$APPEARANCE-dialog-delete-screen.png"
 se 'key code 53' || true
 sleep 1
@@ -155,12 +182,24 @@ page accounts full-accounts
 ax_dump accounts
 page notifications full-notifications
 ax_dump notifications
+click_named "Content options"
+screencapture -x "$OUT/$APPEARANCE-popover-screen.png"
+front; se 'key code 53' || true
 scroll_shot full-notifications-bottom -900
 menu_shot full-menubar
 
+# Invalid Pushover credentials.
+page notifications pushover-before
+"$RUNNER_TEMP/scroll" 640 420 -900
+sleep 1
+click_named "User Key"
+front; se 'keystroke "abc"' || true
+click_named "Save"
+shot error-pushover-key
+
 # --- 3. Smallest window -------------------------------------------------------
 resize 600 400
-se 'get size of window 1' > "$OUT/$APPEARANCE-min-window.txt" 2>&1 || true
+se "get size of $MAIN" > "$OUT/$APPEARANCE-min-window.txt" 2>&1 || true
 page overview min-overview
 go session/6f1c2b8e-4d3a-4e5f-9a7b-1c2d3e4f5a6b
 shot min-session-detail
@@ -192,15 +231,18 @@ page sessions many-sessions
 menu_shot many-menubar
 
 # --- 5. Test event, pause, destructive setup ----------------------------------
+front
 se 'keystroke "t" using {command down, shift down}' || true
 sleep 3
 page settings testevent-settings
+front
 se 'keystroke "p" using {command down, shift down}' || true
 sleep 2
 page notifications paused-notifications
 menu_shot paused-menubar
 se 'keystroke "r" using {command down, shift down}' || true
 # Keyboard only: where does Tab put the focus?
+front
 page settings focus-settings
 se 'key code 48' || true
 se 'key code 48' || true
@@ -220,7 +262,17 @@ menu_shot error-menubar
 quit_app
 kill "$BLOCKER" || true
 
-# --- 7. Store cannot be opened ------------------------------------------------
+# --- 7. cswap present but failing ---------------------------------------------
+printf '#!/bin/sh\necho "simulated cswap failure" >&2\nexit 3\n' > "$RUNNER_TEMP/broken-cswap"
+chmod +x "$RUNNER_TEMP/broken-cswap"
+defaults write $DOMAIN cswapPathOverride "$RUNNER_TEMP/broken-cswap"
+launch
+resize 1120 700
+page accounts error-accounts-cswap
+quit_app
+defaults delete $DOMAIN cswapPathOverride
+
+# --- 8. Store cannot be opened ------------------------------------------------
 rm -rf "$STORE"
 mkdir -p "$STORE"
 head -c 4096 /dev/urandom > "$STORE/ClaudeWatch.store"
