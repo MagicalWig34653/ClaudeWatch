@@ -110,7 +110,18 @@ xcodebuild test -project ClaudeWatch.xcodeproj -scheme ClaudeWatch -destination 
 
 ## Connect Claude Code
 
-ClaudeWatch never edits your Claude Code configuration. You add the hooks yourself:
+Open ClaudeWatch, go to **Settings** and click **Connect Claude Code**, then allow
+notifications when macOS asks. The app installs its hook script to
+`~/.claude/hooks/claude-watch-hook.sh` and adds it to `~/.claude/settings.json`. Your
+other settings and hooks stay, and the previous file is saved as
+`settings.json.claudewatch-backup`. Nothing changes until you click the button.
+
+To disconnect, remove the `claude-watch-hook.sh` entries from that file.
+
+### Manual setup
+
+For the sandboxed App Store build, a single project's `.claude/settings.json`, or if
+you prefer to edit the file yourself:
 
 1. **Install the forwarding script**
 
@@ -128,7 +139,7 @@ ClaudeWatch never edits your Claude Code configuration. You add the hooks yourse
    `.claude/settings.json`. If the file already has a `"hooks"` object, add these
    entries to it rather than replacing it. The same snippet is in
    [`Integration/claude-settings.example.json`](Integration/claude-settings.example.json),
-   and Settings › Claude Code Hooks has a copy button.
+   the app writes the same entries when you connect it.
 
    ```json
    {

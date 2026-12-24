@@ -145,8 +145,7 @@ jobs:
           open it once via **System Settings › Privacy & Security › Open Anyway**, or run
           `xattr -dr com.apple.quarantine /Applications/ClaudeWatch.app`.
 
-          Then connect Claude Code hooks as described in the
-          [README](https://github.com/MagicalWig34653/ClaudeWatch#connect-claude-code).
+          Then open ClaudeWatch and choose **Settings › Connect Claude Code**.
           Requires macOS 14 or newer. Universal (Apple silicon and Intel).
           NOTES
           # shellcheck disable=SC2086
