@@ -36,18 +36,16 @@ xcodebuild archive -project ClaudeWatch.xcodeproj -scheme ClaudeWatch \
   -destination 'generic/platform=macOS' -archivePath "$OUT_DIR/xcode.xcarchive" \
   -derivedDataPath "$DERIVED_DATA_PATH" -quiet
 describe "$OUT_DIR/xcode.xcarchive" > "$OUT_DIR/xcode.txt"
-
-Scripts/archive-appstore.sh --no-upload 1
-describe build/AppStore/ClaudeWatch.xcarchive > "$OUT_DIR/script.txt"
-
 cat "$OUT_DIR/xcode.txt"
-diff "$OUT_DIR/xcode.txt" "$OUT_DIR/script.txt" || fail "Xcode and script archives differ"
 grep -qx 'bundle-id de.linolaske.ClaudeWatch' "$OUT_DIR/xcode.txt" || fail "wrong bundle ID"
 for key in app-sandbox network.client network.server; do
   grep -A1 "<key>com.apple.security.$key</key>" "$OUT_DIR/xcode.txt" | grep -q '<true/>' \
     || fail "entitlement $key missing"
 done
 
+Scripts/archive-appstore.sh --no-upload 1
+describe build/AppStore/ClaudeWatch.xcarchive > "$OUT_DIR/script.txt"
+diff "$OUT_DIR/xcode.txt" "$OUT_DIR/script.txt" || fail "Xcode and script archives differ"
 # The DMG build (-configuration Release) has to stay unsandboxed.
 if xcodebuild -showBuildSettings -project ClaudeWatch.xcodeproj -scheme ClaudeWatch \
   -configuration Release -derivedDataPath "$DERIVED_DATA_PATH" 2>/dev/null \
