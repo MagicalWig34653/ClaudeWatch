@@ -44,7 +44,7 @@ struct OverviewView: View {
 
                 if appState.sessionCount == 0 {
                     ContentUnavailableView {
-                        Label("No Sessions Yet", systemImage: "terminal")
+                        EmptyStateLabel(title: "No Sessions Yet", systemImage: "terminal")
                     } description: {
                         Text(appState.hookState == .installed
                              ? "Claude Code is connected. Start a session to see it here."

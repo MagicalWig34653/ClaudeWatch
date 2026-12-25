@@ -44,6 +44,7 @@ struct NotificationSettingsView: View {
                 } label: {
                     Text("Group notifications")
                     Text("Notifications arriving within this time are combined into one, e.g. “10 sessions finished”.")
+                        .foregroundStyle(.secondaryText)
                 }
                 pauseControls
             }

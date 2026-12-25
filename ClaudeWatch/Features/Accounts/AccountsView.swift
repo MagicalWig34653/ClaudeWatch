@@ -15,7 +15,7 @@ struct AccountsView: View {
             Divider()
             if accounts.isEmpty {
                 ContentUnavailableView {
-                    Label("No Accounts", systemImage: "person.2")
+                    EmptyStateLabel(title: "No Accounts", systemImage: "person.2")
                 } description: {
                     Text("Accounts are discovered through cswap and from incoming events. Events without an identifiable account are shown as “\(AccountResolver.unknownAccountName)”.")
                         .foregroundStyle(.secondaryText)
