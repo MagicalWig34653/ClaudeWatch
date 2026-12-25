@@ -100,6 +100,14 @@ kill "$OPENER" 2>/dev/null || true
 # The documented way for this ad-hoc signed build (release notes).
 xattr -dr com.apple.quarantine /Applications/ClaudeWatch.app
 
+# GitHub runners do not start the process that draws banners and permission alerts.
+NC="$OUT/$APPEARANCE-notificationcenter.txt"
+{ echo "before:"; pgrep -lf "NotificationCenter|usernoted"
+  launchctl print "gui/$(id -u)/com.apple.notificationcenterui.agent" | head -15
+  launchctl kickstart -p "gui/$(id -u)/com.apple.notificationcenterui.agent"
+  pgrep -x NotificationCenter >/dev/null || open -g /System/Library/CoreServices/NotificationCenter.app
+  sleep 10; echo "after:"; pgrep -lf "NotificationCenter|usernoted"; sw_vers; } > "$NC" 2>&1
+
 # Control: can this machine show any banner at all?
 osascript -e 'display notification "Control banner from the runner" with title "Runner check"'; sleep 3; full 00-control-banner
 sleep 8
@@ -108,6 +116,7 @@ open /Applications/ClaudeWatch.app; sleep 10
 window 01-first-start-overview
 go section/settings; window 02-settings-not-connected
 press "Connect Claude Code"; full 04-permission-1s; sleep 3; full 04-permission-5s
+osascript -e 'tell application "System Events" to tell process "NotificationCenter" to get entire contents of windows' > "$OUT/$APPEARANCE-ax-permission.txt" 2>&1
 allow_banner > "$OUT/$APPEARANCE-allow.txt"; sleep 3; full 04-permission-after-allow
 unified_log connect 2m
 { pgrep -lf "usernoted|NotificationCenter|UserNotificationCenter"; /usr/bin/log show --last 2m --info --debug --style compact --predicate 'subsystem == "com.claudewatch.ClaudeWatch" OR (process == "ClaudeWatch" AND eventMessage CONTAINS[c] "notification")'; echo "--- system"; /usr/bin/log show --last 2m --info --style compact --predicate '(process == "usernoted" OR process == "NotificationCenter") AND eventMessage CONTAINS[c] "claudewatch"' | head -80; } > "$OUT/$APPEARANCE-log-permission.txt" 2>&1
