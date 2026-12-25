@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ClaudeWatchCore
 
@@ -51,12 +52,17 @@ struct StatusLabel: View {
 }
 
 struct SessionRow: View {
+    @Environment(\.backgroundProminence) private var backgroundProminence
     let session: ClaudeSession
+
+    private func style(_ color: Color) -> AnyShapeStyle {
+        backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(color)
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: session.status.symbol)
-                .foregroundStyle(session.status.tint)
+                .foregroundStyle(style(session.status.tint))
                 .frame(width: 16)
                 .accessibilityLabel(session.status.displayName)
             VStack(alignment: .leading, spacing: 2) {
@@ -69,25 +75,56 @@ struct SessionRow: View {
                     Spacer()
                     Text(session.updatedAt, style: .relative)
                         .font(.caption)
-                        .foregroundStyle(.secondaryText)
+                        .foregroundStyle(style(.secondaryText))
                         .monospacedDigit()
                 }
                 HStack(spacing: 4) {
                     Text(verbatim: session.displayAccount)
                     Text("·")
                     Text(session.status.displayName)
-                        .foregroundStyle(session.status.tint)
+                        .foregroundStyle(style(session.status.tint))
                     if session.source != .local {
                         Text("·")
                         Text(session.source.displayName)
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondaryText)
+                .foregroundStyle(style(.secondaryText))
                 .lineLimit(1)
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Warns where it matters that macOS will not show notifications, with the way to fix it.
+struct NotificationPermissionNotice: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        switch appState.nativeNotifications.authorization {
+        case .notDetermined:
+            LabeledContent {
+                Button("Allow Notifications…") {
+                    Task { await appState.nativeNotifications.requestAuthorizationIfNeeded() }
+                }
+            } label: {
+                warning("macOS has not allowed notifications yet.")
+            }
+        case .denied:
+            LabeledContent {
+                Button("Open System Settings…") { appState.nativeNotifications.openSystemNotificationSettings() }
+            } label: {
+                warning("Notifications are turned off in System Settings.")
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func warning(_ text: LocalizedStringKey) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(.statusWaiting)
     }
 }
 

@@ -28,12 +28,12 @@ struct NotificationSettingsView: View {
                 Toggle(isOn: $pushoverEnabled) {
                     Text("Pushover")
                     if !appState.pushover.hasStoredCredentials {
-                        Text("Add your Pushover keys below to use this channel.")
+                        Text("Add your Pushover keys below to use this channel.").foregroundStyle(.secondaryText)
                     }
                 }
                 .disabled(!appState.pushover.hasStoredCredentials)
                 Toggle("Native macOS notifications", isOn: $nativeEnabled)
-                permissionNotice
+                NotificationPermissionNotice()
                 Toggle("Sound", isOn: $soundEnabled)
                 Picker(selection: $groupingWindow) {
                     Text("Off").tag(0.0)
@@ -96,30 +96,6 @@ struct NotificationSettingsView: View {
     }
 
     @ViewBuilder
-    private var permissionNotice: some View {
-        switch appState.nativeNotifications.authorization {
-        case .notDetermined:
-            LabeledContent {
-                Button("Allow Notifications…") {
-                    Task { await appState.nativeNotifications.requestAuthorizationIfNeeded() }
-                }
-            } label: {
-                Label("macOS has not allowed notifications yet.", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.statusWaiting)
-            }
-        case .denied:
-            LabeledContent {
-                Button("Open System Settings…") { appState.nativeNotifications.openSystemNotificationSettings() }
-            } label: {
-                Label("Notifications are turned off in System Settings.", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.statusWaiting)
-            }
-        default:
-            EmptyView()
-        }
-    }
-
-    @ViewBuilder
     private var pauseControls: some View {
         if Preferences.isPaused(pausedUntil: pausedUntil) {
             HStack {
@@ -166,7 +142,6 @@ private struct RuleRow: View {
             .labelsHidden()
             .fixedSize()
             .disabled(!rule.sendPushover || !availability.pushover)
-            .accessibilityLabel("\(eventName): Pushover priority")
             .onChange(of: rule.pushoverPriority) { onChange() }
             Button {
                 showOptions.toggle()

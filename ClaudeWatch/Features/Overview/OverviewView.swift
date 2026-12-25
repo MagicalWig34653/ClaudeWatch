@@ -8,6 +8,8 @@ struct OverviewView: View {
     @Query(SessionQueries.overviewRecent) private var recentlyFinished: [ClaudeSession]
     @Query(OverviewView.recentEventsDescriptor) private var recentEvents: [ClaudeEventRecord]
 
+    @AppStorage(Preferences.Key.nativeNotificationsEnabled) private var nativeEnabled = true
+
     static var recentEventsDescriptor: FetchDescriptor<ClaudeEventRecord> {
         var descriptor = FetchDescriptor<ClaudeEventRecord>(sortBy: [SortDescriptor(\.receivedAt, order: .reverse)])
         descriptor.fetchLimit = 12
@@ -30,6 +32,10 @@ struct OverviewView: View {
                     .foregroundStyle(.statusFailed)
                 }
 
+                if nativeEnabled && appState.hookState != .notInstalled {
+                    NotificationPermissionNotice()
+                }
+
                 HStack(spacing: 32) {
                     Metric(value: appState.activeCount, title: "Active")
                     Metric(value: appState.attentionCount, title: "Needs Attention", highlight: !attention.isEmpty)
@@ -43,6 +49,7 @@ struct OverviewView: View {
                         Text(appState.hookState == .installed
                              ? "Claude Code is connected. Start a session to see it here."
                              : "Connect Claude Code in Settings so that your sessions show up here.")
+                            .foregroundStyle(.secondaryText)
                     } actions: {
                         if appState.hookState != .installed {
                             Button("Open Settings") { appState.selectedSection = .settings }

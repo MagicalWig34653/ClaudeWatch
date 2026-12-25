@@ -54,6 +54,10 @@ final class NativeNotificationService: NSObject, NativeNotifying {
     override init() {
         super.init()
         center.delegate = self
+        // The permission changes outside the app, in System Settings.
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in await self?.refreshAuthorization() }
+        }
     }
 
     func refreshAuthorization() async {

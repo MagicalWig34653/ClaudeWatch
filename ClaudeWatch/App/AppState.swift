@@ -247,6 +247,16 @@ final class AppState {
         }
     }
 
+    func disconnectClaudeCode() {
+        do {
+            try HookConnection().installer(port: listenerPort)?.uninstall()
+            hookError = nil
+        } catch {
+            hookError = error.localizedDescription
+        }
+        refreshHookState()
+    }
+
     func markSeen(_ session: ClaudeSession) {
         processor.markSeen(session)
     }

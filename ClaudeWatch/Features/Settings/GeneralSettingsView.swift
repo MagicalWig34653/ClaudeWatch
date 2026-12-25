@@ -47,6 +47,7 @@ struct GeneralSettingsView: View {
                 }
                 LabeledContent("Events received") {
                     Text(verbatim: "\(appState.listener.acceptedCount) accepted, \(appState.listener.rejectedCount) rejected")
+                        .foregroundStyle(.secondaryText)
                 }
                 HStack {
                     Button("Send Test Event") { Task { await appState.sendTestEvent() } }
@@ -57,7 +58,7 @@ struct GeneralSettingsView: View {
             ClaudeCodeSection(port: listenerPort)
 
             Section("cswap") {
-                TextField("cswap path", text: $cswapPath, prompt: Text("Detect automatically"))
+                TextField("cswap path", text: $cswapPath, prompt: Text("Detect automatically").foregroundStyle(.secondaryText))
                 Text("Leave empty to search ~/.local/bin, Homebrew and your login shell’s PATH.")
                     .font(.callout)
                     .foregroundStyle(.secondaryText)
@@ -119,6 +120,8 @@ struct GeneralSettingsView: View {
 private struct ClaudeCodeSection: View {
     @Environment(AppState.self) private var appState
     let port: Int
+    @AppStorage(Preferences.Key.nativeNotificationsEnabled) private var nativeEnabled = true
+    @State private var confirmDisconnect = false
 
     var body: some View {
         Section {
@@ -132,6 +135,17 @@ private struct ClaudeCodeSection: View {
                         Task { await appState.connectClaudeCode() }
                     }
                     .buttonStyle(.borderedProminent)
+                }
+                if appState.hookState != .notInstalled {
+                    if nativeEnabled {
+                        NotificationPermissionNotice()
+                    }
+                    Button("Disconnect Claude Code…", role: .destructive) { confirmDisconnect = true }
+                        .confirmationDialog("Disconnect Claude Code?", isPresented: $confirmDisconnect) {
+                            Button("Disconnect", role: .destructive) { appState.disconnectClaudeCode() }
+                        } message: {
+                            Text("ClaudeWatch is removed from your Claude Code settings and sessions no longer report here. Your other settings and the recorded history stay.")
+                        }
                 }
                 if let error = appState.hookError {
                     Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
