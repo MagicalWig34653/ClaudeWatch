@@ -12,7 +12,7 @@ jobs:
   verify:
     name: Install and capture (${{ matrix.appearance }})
     runs-on: macos-26
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -28,6 +28,7 @@ jobs:
             -destination 'platform=macOS' -derivedDataPath build/DerivedData CODE_SIGN_IDENTITY=- \
             > build/build.log 2>&1 || { grep -E "error:" build/build.log | head -30; tail -30 build/build.log; exit 1; }
       - name: Install from DMG and capture
+        timeout-minutes: 15
         run: bash Scripts/verify-install.sh ${{ matrix.appearance }}
       - name: Upload images
         if: always()

@@ -80,8 +80,13 @@ OSA
 }
 
 # First start of the downloaded app: what Gatekeeper shows.
-open /Applications/ClaudeWatch.app; sleep 5; full 00-gatekeeper
-key 'key code 53'
+# `open` does not return while the Gatekeeper dialog is up.
+open /Applications/ClaudeWatch.app > "$OUT/$APPEARANCE-first-open.txt" 2>&1 &
+OPENER=$!
+sleep 8; full 00-gatekeeper
+osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to click button "Done" of window 1' >> "$OUT/$APPEARANCE-first-open.txt" 2>&1 || key 'key code 53'
+sleep 2
+kill "$OPENER" 2>/dev/null || true
 # The documented way for this ad-hoc signed build (release notes).
 xattr -dr com.apple.quarantine /Applications/ClaudeWatch.app
 
