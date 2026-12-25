@@ -48,7 +48,7 @@ private struct SessionResultsView: View {
 
                 List(selection: $appState.selectedSessionID) {
                     ForEach(filtered) { session in
-                        SessionRow(session: session)
+                        SessionRow(session: session, isSelected: appState.selectedSessionID == session.id)
                             .tag(session.id)
                             .contextMenu { contextMenu(for: session) }
                     }
@@ -68,7 +68,11 @@ private struct SessionResultsView: View {
                     SessionDetailView(session: session)
                         .id(session.id)
                 } else {
-                    ContentUnavailableView("No Session Selected", systemImage: "sidebar.left", description: Text("Select a session to see its details and event history."))
+                    ContentUnavailableView {
+                        EmptyStateLabel(title: "No Session Selected", systemImage: "sidebar.left")
+                    } description: {
+                        Text("Select a session to see its details and event history.").foregroundStyle(.secondaryText)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -111,6 +115,9 @@ private struct SessionResultsView: View {
             NSPasteboard.general.setString(session.id, forType: .string)
         }
         Divider()
+        if session.status == .failed && session.requiresAttention {
+            Button("Mark as Seen") { appState.markSeen(session) }
+        }
         if session.isActive {
             Button("Mark as Finished") { appState.markFinished(session) }
         } else {
@@ -123,9 +130,17 @@ private struct SessionResultsView: View {
         if !searchText.isEmpty {
             ContentUnavailableView.search(text: searchText)
         } else if appState.sessionCount == 0 {
-            ContentUnavailableView("No Sessions", systemImage: "terminal", description: Text("Sessions appear here when Claude Code hooks report events."))
+            ContentUnavailableView {
+                EmptyStateLabel(title: "No Sessions", systemImage: "terminal")
+            } description: {
+                Text("Sessions appear here when Claude Code hooks report events.").foregroundStyle(.secondaryText)
+            }
         } else {
-            ContentUnavailableView("Nothing \(appState.sessionFilter.title)", systemImage: "line.3.horizontal.decrease.circle", description: Text("Try a different filter."))
+            ContentUnavailableView {
+                EmptyStateLabel(title: "Nothing \(appState.sessionFilter.title)", systemImage: "line.3.horizontal.decrease.circle")
+            } description: {
+                Text("Try a different filter.").foregroundStyle(.secondaryText)
+            }
         }
     }
 }

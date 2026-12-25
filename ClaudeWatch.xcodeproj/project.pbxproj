@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		D60075B9EA5A5F5D94E1C61D /* ClaudeWatchCore in Frameworks */ = {isa = PBXBuildFile; productRef = 8C0E28B2BBE37341E734438C /* ClaudeWatchCore */; };
+		AB12CD34EF56AB12CD340001 /* claude-watch-hook.sh in Resources */ = {isa = PBXBuildFile; fileRef = AB12CD34EF56AB12CD340002 /* claude-watch-hook.sh */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,6 +25,7 @@
 		920056E7344E784A7CDE6EE0 /* ClaudeWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClaudeWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		14E1F1F4411F79989A728F53 /* ClaudeWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClaudeWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D8698C24CCC1DE5FB0E93078 /* ClaudeWatch-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "ClaudeWatch-Info.plist"; sourceTree = "<group>"; };
+		AB12CD34EF56AB12CD340002 /* claude-watch-hook.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = "claude-watch-hook.sh"; path = "Integration/claude-watch-hook.sh"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -181,6 +183,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB12CD34EF56AB12CD340001 /* claude-watch-hook.sh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

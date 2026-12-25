@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import ClaudeWatchCore
 
@@ -16,11 +17,11 @@ extension SessionStatus {
 
     var tint: Color {
         switch self {
-        case .running: return .blue
-        case .needsInput, .waitingForPermission, .waitingForPlanApproval: return .orange
-        case .finished: return .green
-        case .failed: return .red
-        case .unknown: return .secondary
+        case .running: return .statusRunning
+        case .needsInput, .waitingForPermission, .waitingForPlanApproval: return .statusWaiting
+        case .finished: return .statusFinished
+        case .failed: return .statusFailed
+        case .unknown: return .secondaryText
         }
     }
 }
@@ -52,11 +53,18 @@ struct StatusLabel: View {
 
 struct SessionRow: View {
     let session: ClaudeSession
+    /// Explicit colors do not adapt to the selection highlight (`backgroundProminence`
+    /// stays standard here), so a selected row uses the system's label color instead.
+    let isSelected: Bool
+
+    private func style(_ color: Color) -> AnyShapeStyle {
+        isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(color)
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: session.status.symbol)
-                .foregroundStyle(session.status.tint)
+                .foregroundStyle(style(session.status.tint))
                 .frame(width: 16)
                 .accessibilityLabel(session.status.displayName)
             VStack(alignment: .leading, spacing: 2) {
@@ -64,28 +72,75 @@ struct SessionRow: View {
                     Text(verbatim: session.projectName)
                         .fontWeight(session.requiresAttention ? .semibold : .regular)
                         .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(session.projectName)
                     Spacer()
                     Text(session.updatedAt, style: .relative)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(style(.secondaryText))
                         .monospacedDigit()
                 }
                 HStack(spacing: 4) {
                     Text(verbatim: session.displayAccount)
                     Text("·")
                     Text(session.status.displayName)
-                        .foregroundStyle(session.status.tint)
+                        .foregroundStyle(style(session.status.tint))
                     if session.source != .local {
                         Text("·")
                         Text(session.source.displayName)
                     }
                 }
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(style(.secondaryText))
                 .lineLimit(1)
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// Title of an empty state. The system renders it gray, below 4.5:1 in light mode.
+struct EmptyStateLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(Color.primary)
+        } icon: {
+            Image(systemName: systemImage)
+        }
+    }
+}
+
+/// Warns where it matters that macOS will not show notifications, with the way to fix it.
+struct NotificationPermissionNotice: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        switch appState.nativeNotifications.authorization {
+        case .notDetermined:
+            LabeledContent {
+                Button("Allow Notifications…") {
+                    Task { await appState.nativeNotifications.requestAuthorizationIfNeeded() }
+                }
+            } label: {
+                warning("macOS has not allowed notifications yet.")
+            }
+        case .denied:
+            LabeledContent {
+                Button("Open System Settings…") { appState.nativeNotifications.openSystemNotificationSettings() }
+            } label: {
+                warning("Notifications are turned off in System Settings.")
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private func warning(_ text: LocalizedStringKey) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .foregroundStyle(.statusWaiting)
     }
 }
 
@@ -113,14 +168,14 @@ struct PausedLabel: View {
     var body: some View {
         if pausedUntil >= Preferences.pausedIndefinitely {
             Label("Notifications paused", systemImage: "bell.slash.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(.statusWaiting)
         } else {
             Label {
                 Text("Paused until \(Date(timeIntervalSince1970: pausedUntil), style: .time)")
             } icon: {
                 Image(systemName: "bell.slash.fill")
             }
-            .foregroundStyle(.orange)
+            .foregroundStyle(.statusWaiting)
         }
     }
 }
@@ -134,7 +189,7 @@ struct ListenerStatusLabel: View {
             Label {
                 Text(verbatim: "Running on 127.0.0.1:\(port)")
             } icon: {
-                Image(systemName: "circle.fill").foregroundStyle(.green)
+                Image(systemName: "circle.fill").foregroundStyle(.statusFinished)
             }
         case .starting(let port):
             Label {
@@ -146,13 +201,13 @@ struct ListenerStatusLabel: View {
             Label {
                 Text("Listener stopped")
             } icon: {
-                Image(systemName: "circle.fill").foregroundStyle(.secondary)
+                Image(systemName: "circle.fill").foregroundStyle(.secondaryText)
             }
         case .failed(_, let message):
             Label {
                 Text(verbatim: message)
             } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.statusFailed)
             }
         }
     }

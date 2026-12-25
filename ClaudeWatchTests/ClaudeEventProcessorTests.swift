@@ -65,6 +65,17 @@ final class ClaudeEventProcessorTests: XCTestCase {
 
     // MARK: Tests
 
+    func testSeenFailedSessionLeavesNeedsAttentionAndKeepsHistory() async throws {
+        await processor.process(hook(#"{"hook_event_name":"StopFailure","session_id":"s1","cwd":"/tmp/backend-api"}"#))
+        XCTAssertTrue(try session().requiresAttention)
+
+        processor.markSeen(try session())
+
+        XCTAssertEqual(try session().status, .failed)
+        XCTAssertFalse(try session().requiresAttention)
+        XCTAssertEqual(try records().count, 1)
+    }
+
     func testVerticalSliceNeedsInputCreatesSessionRecordAndNotifications() async throws {
         await processor.process(askQuestion("Which migration strategy should be used?"))
 

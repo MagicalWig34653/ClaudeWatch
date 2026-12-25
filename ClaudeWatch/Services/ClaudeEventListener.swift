@@ -64,7 +64,7 @@ final class ClaudeEventListener {
                 connection.cancel()
                 return
             }
-            let handler = HookConnection(connection: connection, queue: DispatchQueue(label: "ClaudeWatch.connection")) { accepted, payload in
+            let handler = HookExchange(connection: connection, queue: DispatchQueue(label: "ClaudeWatch.connection")) { accepted, payload in
                 Task { @MainActor in owner.record(accepted: accepted, payload: payload) }
             }
             handler.start()
@@ -123,7 +123,7 @@ final class ClaudeEventListener {
 }
 
 /// One HTTP exchange. Confined to its own serial queue.
-private final class HookConnection: @unchecked Sendable {
+private final class HookExchange: @unchecked Sendable {
     private static let parser = HTTPRequestParser()
     private static let router = HookRequestRouter()
     private static let timeout: TimeInterval = 10
