@@ -68,7 +68,7 @@ private struct SessionResultsView: View {
                     SessionDetailView(session: session)
                         .id(session.id)
                 } else {
-                    ContentUnavailableView("No Session Selected", systemImage: "sidebar.left", description: Text("Select a session to see its details and event history."))
+                    ContentUnavailableView("No Session Selected", systemImage: "sidebar.left", description: Text("Select a session to see its details and event history.").foregroundStyle(.secondaryText))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -126,9 +126,9 @@ private struct SessionResultsView: View {
         if !searchText.isEmpty {
             ContentUnavailableView.search(text: searchText)
         } else if appState.sessionCount == 0 {
-            ContentUnavailableView("No Sessions", systemImage: "terminal", description: Text("Sessions appear here when Claude Code hooks report events."))
+            ContentUnavailableView("No Sessions", systemImage: "terminal", description: Text("Sessions appear here when Claude Code hooks report events.").foregroundStyle(.secondaryText))
         } else {
-            ContentUnavailableView("Nothing \(appState.sessionFilter.title)", systemImage: "line.3.horizontal.decrease.circle", description: Text("Try a different filter."))
+            ContentUnavailableView("Nothing \(appState.sessionFilter.title)", systemImage: "line.3.horizontal.decrease.circle", description: Text("Try a different filter.").foregroundStyle(.secondaryText))
         }
     }
 }

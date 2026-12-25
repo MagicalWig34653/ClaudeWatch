@@ -13,3 +13,14 @@ sandboxed App-Store-Fassung zeigt stattdessen den Link zur Anleitung.
 
 Die Systemfarben erreichen auf hellem Grund nur 2,2 bis 3,9 : 1. `StatusPalette` hält je
 Status einen hellen und dunklen Wert mit mindestens 4,5 : 1; ein Test prüft das.
+
+## 25.12.2026: Verbinden ist in der App umkehrbar (Abnahme f-e5b2a4ac)
+
+**Disconnect Claude Code** entfernt nach Rückfrage nur die eigenen Hooks und das Skript.
+Die Sicherungskopie behält den ersten Stand (vor ClaudeWatch) und wird nicht überschrieben.
+
+## 25.12.2026: Grau und Statusfarben ausdrücklich setzen
+
+SwiftUIs Sekundärgrau erreicht hell nur 3,9 : 1. Werte, Hinweistexte und Leerzustände
+bekommen deshalb `secondaryText`; in ausgewählten Zeilen gilt die Auswahlfarbe.
+

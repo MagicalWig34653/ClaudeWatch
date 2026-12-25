@@ -116,7 +116,8 @@ notifications when macOS asks. The app installs its hook script to
 other settings and hooks stay, and the previous file is saved as
 `settings.json.claudewatch-backup`. Nothing changes until you click the button.
 
-To disconnect, remove the `claude-watch-hook.sh` entries from that file.
+To disconnect, click **Disconnect Claude Code** in the same place; only ClaudeWatch’s
+entries and script are removed.
 
 ### Manual setup
 

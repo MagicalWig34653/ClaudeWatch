@@ -84,7 +84,22 @@ public struct HookInstaller {
         try write(settings)
     }
 
-    public func uninstall() throws {}
+    /// Removes what `install` added. Everything else in the settings stays.
+    public func uninstall() throws {
+        var settings = try readSettings()
+        if var hooks = settings["hooks"] as? [String: Any] {
+            for event in Self.events {
+                guard let groups = hooks[event.name] as? [[String: Any]] else { continue }
+                let remaining = groups.compactMap(removingOwnHooks)
+                hooks[event.name] = remaining.isEmpty ? nil : remaining
+            }
+            settings["hooks"] = hooks.isEmpty ? nil : hooks
+            try write(settings)
+        }
+        if fileManager.fileExists(atPath: scriptURL.path) {
+            try fileManager.removeItem(at: scriptURL)
+        }
+    }
 
     private func removingOwnHooks(_ group: [String: Any]) -> [String: Any]? {
         guard let entries = group["hooks"] as? [[String: Any]] else { return group }
@@ -115,8 +130,10 @@ public struct HookInstaller {
         if fileManager.fileExists(atPath: target.path) {
             permissions = try fileManager.attributesOfItem(atPath: target.path)[.posixPermissions]
             let backup = settingsURL.appendingPathExtension("claudewatch-backup")
-            try? fileManager.removeItem(at: backup)
-            try fileManager.copyItem(at: target, to: backup)
+            // Keep the first copy: it is the state from before ClaudeWatch.
+            if !fileManager.fileExists(atPath: backup.path) {
+                try fileManager.copyItem(at: target, to: backup)
+            }
         }
         let data = try JSONSerialization.data(withJSONObject: settings, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         try data.write(to: target, options: .atomic)

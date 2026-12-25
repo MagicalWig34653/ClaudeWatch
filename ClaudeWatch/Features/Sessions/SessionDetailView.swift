@@ -28,6 +28,7 @@ struct SessionDetailView: View {
             }
 
             Section("Details") {
+                Group {
                 LabeledContent("Account") { Text(verbatim: session.displayAccount) }
                 LabeledContent("Source") { Text(session.source.displayName) }
                 LabeledContent("Working Directory") {
@@ -54,6 +55,8 @@ struct SessionDetailView: View {
                 if let finishedAt = session.finishedAt {
                     LabeledContent("Finished") { Text(finishedAt, format: .dateTime) }
                 }
+                }
+                .labeledContentStyle(SecondaryValueStyle())
             }
 
             Section("Event History") {
@@ -79,6 +82,18 @@ struct SessionDetailView: View {
         .confirmationDialog("Delete this session and its event history?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) { appState.deleteSession(session) }
         }
+    }
+}
+
+/// The system gray for values is too faint on light backgrounds.
+private struct SecondaryValueStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LabeledContent {
+            configuration.content.foregroundStyle(.secondaryText)
+        } label: {
+            configuration.label
+        }
+        .labeledContentStyle(.automatic)
     }
 }
 
