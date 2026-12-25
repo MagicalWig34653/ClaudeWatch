@@ -73,7 +73,7 @@ struct OverviewView: View {
                 if !recentlyFinished.isEmpty {
                     Section {
                         ForEach(Array(recentlyFinished)) { session in
-                            Button { open(session) } label: { SessionRow(session: session) }
+                            Button { open(session) } label: { SessionRow(session: session, isSelected: false) }
                                 .buttonStyle(.plain)
                         }
                     } header: {

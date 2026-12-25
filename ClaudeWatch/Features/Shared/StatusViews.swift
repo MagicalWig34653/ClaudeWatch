@@ -52,11 +52,13 @@ struct StatusLabel: View {
 }
 
 struct SessionRow: View {
-    @Environment(\.backgroundProminence) private var backgroundProminence
     let session: ClaudeSession
+    /// Explicit colors do not adapt to the selection highlight (`backgroundProminence`
+    /// stays standard here), so a selected row uses the system's label color instead.
+    let isSelected: Bool
 
     private func style(_ color: Color) -> AnyShapeStyle {
-        backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(color)
+        isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(color)
     }
 
     var body: some View {
