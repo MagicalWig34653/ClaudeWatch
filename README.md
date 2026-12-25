@@ -82,8 +82,10 @@ open ClaudeWatch.xcodeproj          # then Run the "ClaudeWatch" scheme
 xcodebuild -project ClaudeWatch.xcodeproj -scheme ClaudeWatch -configuration Release build
 ```
 
-The project signs ad hoc ("Sign to Run Locally"). To distribute, pick your team under
-Signing & Capabilities. Hardened Runtime is already on for Release builds.
+`Debug` and `Release` sign ad hoc ("Sign to Run Locally"); to distribute one of them, pick your
+team under Signing & Capabilities. Hardened Runtime is already on for Release builds. *Product ›
+Archive* uses the `AppStore` configuration, which is sandboxed and signs with the developer team
+(see [`docs/APP_STORE.md`](docs/APP_STORE.md)).
 
 **App icon:** `ClaudeWatch/AppIcon.icon` is an Icon Composer document: a gradient
 background plus three layers (glass speech bubble, prompt, badge). Open it in Icon Composer,
