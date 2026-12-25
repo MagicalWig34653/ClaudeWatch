@@ -48,7 +48,7 @@ private struct SessionResultsView: View {
 
                 List(selection: $appState.selectedSessionID) {
                     ForEach(filtered) { session in
-                        SessionRow(session: session)
+                        SessionRow(session: session, isSelected: appState.selectedSessionID == session.id)
                             .tag(session.id)
                             .contextMenu { contextMenu(for: session) }
                     }
