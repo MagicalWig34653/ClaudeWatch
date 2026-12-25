@@ -6,14 +6,11 @@
 #
 # Needs: Xcode signed in with the paid developer account (Settings > Accounts) and the app
 # record (bundle ID de.linolaske.ClaudeWatch) created in App Store Connect.
-# The App Store build is sandboxed (Config/ClaudeWatch-AppStore.entitlements); the DMG build
-# from Scripts/make-dmg.sh stays unsandboxed.
+# The App Store build is sandboxed (AppStore build configuration); the DMG build (Release
+# configuration, Scripts/make-dmg.sh) stays unsandboxed.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-TEAM_ID="J2DU2P47XW"
-# com.claudewatch.ClaudeWatch (DMG build) is registered to another team, so the App Store build overrides it.
-BUNDLE_ID="de.linolaske.ClaudeWatch"
 UPLOAD=1
 if [ "${1:-}" = "--no-upload" ]; then UPLOAD=0; shift; fi
 BUILD_NUMBER="${1:-$(date -u +%y%m%d%H%M)}"
@@ -22,16 +19,13 @@ ARCHIVE="build/AppStore/ClaudeWatch.xcarchive"
 EXPORT_DIR="build/AppStore/export"
 rm -rf "$ARCHIVE" "$EXPORT_DIR"
 
-xcodebuild archive \
-  -project ClaudeWatch.xcodeproj -scheme ClaudeWatch -configuration Release \
-  -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$TEAM_ID" \
-  PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
-  CODE_SIGN_STYLE=Automatic \
-  CODE_SIGN_IDENTITY="Apple Development" \
-  CODE_SIGN_ENTITLEMENTS=Config/ClaudeWatch-AppStore.entitlements \
-  CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+# The same call Xcode makes for Product > Archive: signing, bundle ID and entitlements come from the
+# AppStore build configuration that the scheme archives with. Only an upload may talk to the account.
+ARGS=(-project ClaudeWatch.xcodeproj -scheme ClaudeWatch
+  -destination 'generic/platform=macOS' -archivePath "$ARCHIVE")
+if [ "$UPLOAD" = 1 ]; then ARGS+=(-allowProvisioningUpdates); fi
+if [ -n "${DERIVED_DATA_PATH:-}" ]; then ARGS+=(-derivedDataPath "$DERIVED_DATA_PATH"); fi
+xcodebuild archive "${ARGS[@]}" CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
 echo "Archive: $ARCHIVE (build $BUILD_NUMBER)"
 codesign -d --entitlements - "$ARCHIVE/Products/Applications/ClaudeWatch.app" 2>&1 | grep -E "app-sandbox|network" || true
