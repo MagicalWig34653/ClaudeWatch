@@ -97,6 +97,20 @@ struct SessionRow: View {
     }
 }
 
+/// Title of an empty state. The system renders it gray, below 4.5:1 in light mode.
+struct EmptyStateLabel: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+
+    var body: some View {
+        Label {
+            Text(title).foregroundStyle(Color.primary)
+        } icon: {
+            Image(systemName: systemImage)
+        }
+    }
+}
+
 /// Warns where it matters that macOS will not show notifications, with the way to fix it.
 struct NotificationPermissionNotice: View {
     @Environment(AppState.self) private var appState
