@@ -84,4 +84,32 @@ final class HookInstallerTests: XCTestCase {
         let mode = try fileManager.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber
         XCTAssertEqual(mode?.intValue, 0o600)
     }
+
+    func testUninstallRemovesOwnHooksAndScriptButKeepsForeignSettings() throws {
+        try writeSettings(#"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]}}"#)
+        try installer().install()
+        try installer().uninstall()
+        XCTAssertEqual(try settings()["model"] as? String, "opus")
+        XCTAssertEqual(try commands("Stop"), ["say done"])
+        let hooks = try XCTUnwrap(settings()["hooks"] as? [String: Any])
+        XCTAssertEqual(Array(hooks.keys), ["Stop"])
+        XCTAssertFalse(fileManager.fileExists(atPath: scriptURL.path))
+        XCTAssertEqual(installer().state(), .notInstalled)
+    }
+
+    func testUninstallLeavesInvalidSettingsAndScriptUntouched() throws {
+        try installer().install()
+        try writeSettings("{ not json")
+        XCTAssertThrowsError(try installer().uninstall())
+        XCTAssertEqual(try String(contentsOf: settingsURL, encoding: .utf8), "{ not json")
+        XCTAssertTrue(fileManager.fileExists(atPath: scriptURL.path))
+    }
+
+    func testBackupKeepsTheStateFromBeforeClaudeWatch() throws {
+        try writeSettings(#"{"model":"opus"}"#)
+        try installer().install()
+        try installer(port: 18000).install()
+        let backup = settingsURL.appendingPathExtension("claudewatch-backup")
+        XCTAssertFalse(try String(contentsOf: backup, encoding: .utf8).contains("claude-watch-hook"))
+    }
 }

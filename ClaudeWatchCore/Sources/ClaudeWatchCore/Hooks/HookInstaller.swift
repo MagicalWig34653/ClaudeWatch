@@ -84,6 +84,8 @@ public struct HookInstaller {
         try write(settings)
     }
 
+    public func uninstall() throws {}
+
     private func removingOwnHooks(_ group: [String: Any]) -> [String: Any]? {
         guard let entries = group["hooks"] as? [[String: Any]] else { return group }
         let foreign = entries.filter { !(($0["command"] as? String)?.contains(Self.scriptName) ?? false) }
