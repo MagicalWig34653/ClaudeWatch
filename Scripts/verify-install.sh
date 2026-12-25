@@ -24,6 +24,16 @@ hdiutil detach "$RUNNER_TEMP/dmg"
 ls -l /Applications/ClaudeWatch.app/Contents/Resources/claude-watch-hook.sh > "$OUT/$APPEARANCE-install.txt"
 { xattr -l /Applications/ClaudeWatch.app; spctl --assess -vv /Applications/ClaudeWatch.app; codesign -dv /Applications/ClaudeWatch.app; } >> "$OUT/$APPEARANCE-install.txt" 2>&1
 
+cat > "$RUNNER_TEMP/click.swift" <<'SWIFT'
+import CoreGraphics
+import Foundation
+let point = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+    CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap)
+    usleep(100_000)
+}
+SWIFT
+swiftc -O "$RUNNER_TEMP/click.swift" -o "$RUNNER_TEMP/click" || exit 1
 mkdir -p "$HOME/.claude"
 echo '{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"true"}]}]}}' > "$HOME/.claude/settings.json"
 
@@ -100,6 +110,7 @@ go section/settings; window 02-settings-not-connected
 press "Connect Claude Code"; full 04-permission-1s; sleep 3; full 04-permission-5s
 allow_banner > "$OUT/$APPEARANCE-allow.txt"; sleep 3; full 04-permission-after-allow
 unified_log connect 2m
+{ pgrep -lf "usernoted|NotificationCenter|UserNotificationCenter"; /usr/bin/log show --last 2m --info --debug --style compact --predicate 'subsystem == "com.claudewatch.ClaudeWatch" OR (process == "ClaudeWatch" AND eventMessage CONTAINS[c] "notification")'; echo "--- system"; /usr/bin/log show --last 2m --info --style compact --predicate '(process == "usernoted" OR process == "NotificationCenter") AND eventMessage CONTAINS[c] "claudewatch"' | head -80; } > "$OUT/$APPEARANCE-log-permission.txt" 2>&1
 window 03-settings-connected
 go section/notifications; window 07-notifications-after-connect
 
@@ -121,7 +132,7 @@ go section/overview; window 12-overview-failed-card
 press "Mark as Seen"; window 12b-overview-after-seen
 
 go session/long-3; osascript -e 'tell application "ClaudeWatch" to activate'; sleep 1
-click 370 200; window 08-selected-focused; full 08-selected-focused-screen
+"$RUNNER_TEMP/click" 370 335; sleep 1; window 08-selected-focused; full 08-selected-focused-screen
 open -a Finder; sleep 1; window 08-selected-unfocused
 go session/real-1; window 10-session-detail
 go section/accounts; window 16-accounts
